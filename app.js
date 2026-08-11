@@ -21,7 +21,9 @@ const els = {
   yourMove: document.getElementById("yourMove"),
   oppMove: document.getElementById("oppMove"),
   addRoundBtn: document.getElementById("addRoundBtn"),
-  autoRoundBtn: document.getElementById("autoRoundBtn"),
+  quickWinBtn: document.getElementById("quickWinBtn"),
+  quickLossBtn: document.getElementById("quickLossBtn"),
+  quickDrawBtn: document.getElementById("quickDrawBtn"),
   clearHistoryBtn: document.getElementById("clearHistoryBtn"),
   historyTable: document.getElementById("historyTable"),
   recommendedMove: document.getElementById("recommendedMove"),
@@ -51,21 +53,52 @@ function submitManualRound() {
   });
 }
 
-function seedQuickWinRound() {
-  const yourMove = els.yourMove.value;
-  const oppMove = BEATS[yourMove];
-
-  addRound({
-    yourMove,
-    oppMove,
-    result: "win",
-  });
-
-  els.oppMove.value = oppMove;
+function getCurrentSuggestedMove() {
+  return getPredictionSummary().move;
 }
 
-function normalizeScores(scores) {
-  const total = Object.values(scores).reduce((sum, value) => sum + value, 0);
+function buildSuggestedRound(result) {
+  const yourMove = getCurrentSuggestedMove();
+
+  if (result === "draw") {
+    return {
+      yourMove,
+      oppMove: yourMove,
+      result: "draw",
+    };
+  }
+
+  if (result === "loss") {
+    return {
+      yourMove,
+      oppMove: COUNTER[yourMove],
+      result: "loss",
+    };
+  }
+
+  return {
+    yourMove,
+    oppMove: BEATS[yourMove],
+    result: "win",
+  };
+}
+
+function seedQuickWinRound() {
+  const round = buildSuggestedRound("win");
+  addRound(round);
+  els.yourMove.value = round.yourMove;
+  els.oppMove.value = round.oppMove;
+}
+
+function logSuggestedRound(result) {
+  const round = buildSuggestedRound(result);
+  addRound(round);
+  els.yourMove.value = round.yourMove;
+  els.oppMove.value = round.oppMove;
+}
+
+function normalizeScores(scores, prior = 0.5) {
+  const total = Object.values(scores).reduce((sum, value) => sum + value, 0) + prior * MOVES.length;
 
   if (total === 0) {
     return {
@@ -76,9 +109,9 @@ function normalizeScores(scores) {
   }
 
   return {
-    rock: scores.rock / total,
-    paper: scores.paper / total,
-    scissors: scores.scissors / total,
+    rock: (scores.rock + prior) / total,
+    paper: (scores.paper + prior) / total,
+    scissors: (scores.scissors + prior) / total,
   };
 }
 
@@ -233,7 +266,7 @@ function analyzeOpponentHistory(rounds) {
     }
   }
 
-  const probabilities = normalizeScores(weightedScores);
+  const probabilities = normalizeScores(weightedScores, 0.5);
   const predictedMove = MOVES.reduce((bestMove, move) => {
     if (probabilities[move] > probabilities[bestMove]) {
       return move;
@@ -242,9 +275,14 @@ function analyzeOpponentHistory(rounds) {
   }, "rock");
 
   const recommendedMove = COUNTER[predictedMove];
+  const orderedMoves = MOVES.slice().sort((a, b) => probabilities[b] - probabilities[a]);
+  const topMove = orderedMoves[0];
+  const secondMove = orderedMoves[1];
+  const margin = probabilities[topMove] - probabilities[secondMove];
+  const shortMatchBoost = recent.length <= 3 ? 12 + (3 - recent.length) * 6 : 0;
   const confidence = Math.min(
     95,
-    Math.max(18, Math.round(probabilities[predictedMove] * 100))
+    Math.max(52, Math.round(probabilities[predictedMove] * 100 + margin * 100 + shortMatchBoost))
   );
 
   const reasoning = [
@@ -315,7 +353,9 @@ function render() {
 }
 
 els.addRoundBtn.addEventListener("click", submitManualRound);
-els.autoRoundBtn.addEventListener("click", seedQuickWinRound);
+els.quickWinBtn.addEventListener("click", () => logSuggestedRound("win"));
+els.quickLossBtn.addEventListener("click", () => logSuggestedRound("loss"));
+els.quickDrawBtn.addEventListener("click", () => logSuggestedRound("draw"));
 els.clearHistoryBtn.addEventListener("click", () => {
   state.rounds = [];
   render();

@@ -41,12 +41,36 @@ const lossShift = [
 const repeatedModel = analyze(repeatedPaper);
 assert.strictEqual(repeatedModel.predictedMove, 'paper');
 assert.strictEqual(repeatedModel.recommendedMove, 'scissors');
-assert(repeatedModel.confidence >= 0 && repeatedModel.confidence <= 100);
+assert(repeatedModel.confidence >= 55 && repeatedModel.confidence <= 100);
 assert(/(frequency|transition|win|lose|shift)/i.test(repeatedModel.reason));
 
 const shiftModel = analyze(lossShift);
 assert.strictEqual(shiftModel.predictedMove, 'scissors');
 assert.strictEqual(shiftModel.recommendedMove, 'rock');
 assert(shiftModel.confidence >= 0 && shiftModel.confidence <= 100);
+
+setHistory([
+  { yourMove: 'rock', oppMove: 'paper', result: 'loss' },
+  { yourMove: 'paper', oppMove: 'scissors', result: 'loss' },
+]);
+
+const suggestion = vm.runInContext('getPredictionSummary().move', context);
+const beats = { rock: 'scissors', paper: 'rock', scissors: 'paper' };
+const counters = { rock: 'paper', paper: 'scissors', scissors: 'rock' };
+
+const suggestedWinRound = vm.runInContext('buildSuggestedRound("win")', context);
+assert.strictEqual(suggestedWinRound.yourMove, suggestion);
+assert.strictEqual(suggestedWinRound.oppMove, beats[suggestion]);
+assert.strictEqual(suggestedWinRound.result, 'win');
+
+const suggestedDrawRound = vm.runInContext('buildSuggestedRound("draw")', context);
+assert.strictEqual(suggestedDrawRound.yourMove, suggestion);
+assert.strictEqual(suggestedDrawRound.oppMove, suggestion);
+assert.strictEqual(suggestedDrawRound.result, 'draw');
+
+const suggestedLossRound = vm.runInContext('buildSuggestedRound("loss")', context);
+assert.strictEqual(suggestedLossRound.yourMove, suggestion);
+assert.strictEqual(suggestedLossRound.oppMove, counters[suggestion]);
+assert.strictEqual(suggestedLossRound.result, 'loss');
 
 console.log('RPS predictor tests passed');
