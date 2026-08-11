@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RPS Helper</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="header">
+        <div>
+          <p class="eyebrow">Quick strategy helper</p>
+          <h1>Rock Paper Scissors Helper</h1>
+        </div>
+        <button id="clearHistoryBtn" class="secondary-btn">Clear history</button>
+      </header>
+
+      <main class="grid">
+        <section class="panel">
+          <h2>Log a round</h2>
+          <div class="field-row">
+            <label>
+              Your move
+              <select id="yourMove">
+                <option value="rock">Rock</option>
+                <option value="paper">Paper</option>
+                <option value="scissors">Scissors</option>
+              </select>
+            </label>
+            <label>
+              Opponent move
+              <select id="oppMove">
+                <option value="rock">Rock</option>
+                <option value="paper">Paper</option>
+                <option value="scissors">Scissors</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="button-row">
+            <button id="addRoundBtn" class="primary-btn">Add round</button>
+            <button id="autoRoundBtn" class="secondary-btn">Quick: I won</button>
+          </div>
+
+          <div class="mini-note">
+            This helper blends frequency analysis, transition patterns, and win/lose response biases that appear in human RPS play.
+          </div>
+        </section>
+
+        <section class="panel recommendation-panel">
+          <p class="eyebrow">Recommended next move</p>
+          <div id="recommendation" class="recommendation-card">
+            <span class="move-badge" id="recommendedMove">Paper</span>
+            <div class="confidence-wrap">
+              <span>Confidence</span>
+              <strong id="confidence">--</strong>
+            </div>
+          </div>
+          <p id="reasonText" class="reason-text">
+            Start logging rounds to get a prediction.
+          </p>
+        </section>
+      </main>
+
+      <section class="panel history-panel">
+        <h2>Recent rounds</h2>
+        <div class="history-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>You</th>
+                <th>Opponent</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody id="historyTable"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>
